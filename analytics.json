@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "scrapyard",
+  "write_key": "hs-39ef7e01c46c4c0299200a52c03577be7442967c418e9c0e"
+}

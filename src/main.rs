@@ -128,19 +128,52 @@ async fn main() {
 
         // "Show FPS" setting toggles the toolkit's FPS/frame-time overlay.
         debug_overlay.draw(&[]);
+
+        use crate::state::GamePhase;
+        use macroquad_toolkit::analytics::RunState;
+        match game_state.phase {
+            GamePhase::Menu => RunState::Outside,
+            GamePhase::Playing if game_state.paused || game_state.settings_open => RunState::Paused,
+            GamePhase::Playing => RunState::Playing { mode: "escape" },
+            GamePhase::InterRound => RunState::Paused,
+            GamePhase::GameOver => RunState::Finished {
+                outcome: "lost",
+                wave: None,
+            },
+            GamePhase::Victory => RunState::Finished {
+                outcome: "won",
+                wave: None,
+            },
+        }
     };
 
     if let Some(configs) = capture_configs {
         for config in configs {
             next_capture_scene.replace(Some(config.scene.clone()));
-            capture::run_capture_once(&config, &mut frame).await;
+            capture::run_capture_once(&config, |dt| {
+                frame(dt);
+            })
+            .await;
         }
         return;
     }
 
+    let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start(
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/analytics.json")),
+        env!("CARGO_PKG_VERSION"),
+        true,
+        option_env!("WEBHATCHERY_ANALYTICS_SOURCE"),
+    )
+    .await;
+
     loop {
         let dt = get_frame_time();
-        frame(dt);
+        let run = frame(dt);
+        analytics.observe_run(run);
+        analytics.update(matches!(
+            run,
+            macroquad_toolkit::analytics::RunState::Playing { .. }
+        ));
         next_frame().await
     }
 }
