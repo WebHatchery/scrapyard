@@ -13,9 +13,8 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   and next-run navigation work through release-based buttons with shared draw/hit bounds in
   `src/ui/ui_input.rs` and `src/ui/pause_menu.rs`.
 
-- [ ] **P1 — Repair compact layout collisions.** Reflow pause options, Settings Back/footer, HUD,
-  and routing panels; verify actual minimum canvases with agent input instead of assuming fixed
-  pixel dimensions.
+- [ ] **P1 — Repair layout collisions.** Review pause options, Settings Back/footer, HUD, and
+  routing panels with agent input at 1920x1080; fix reproduced clipping and inaccessible controls.
 
 - [ ] **P1 — Report settings and save errors truthfully.** Handle discarded writes in
   `src/ui/gameplay_input.rs` and preserve slot-load errors through state setup. Announce success
@@ -23,8 +22,8 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 
 - [ ] **P1 — Honor and validate authored ship data.** Check dimensions, room/module IDs,
   connections, tutorial targets, upgrades, and contract multipliers before constructing the ship.
-  Use the JSON's `player_start_room`; reject invalid layouts instead of silently building empty
-  rooms.
+  The authored `player_start_room` is now used and checked; validate remaining layout fields and
+  present recoverable loading errors rather than stopping at startup on invalid embedded content.
 
 - [ ] **P2 — Move gameplay mutation out of input handlers.** Dispatch gathering, repair, power
   routing, tutorials, and settings as explicit actions with simulation time; isolate gameplay RNG

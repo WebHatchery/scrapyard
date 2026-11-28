@@ -7,6 +7,12 @@ fn all_variants_load_valid_geometry() {
 
     for variant in 0..ShipInterior::VARIANT_COUNT {
         let ship = ShipInterior::for_variant(variant);
+        let start = ship
+            .rooms
+            .iter()
+            .find(|room| room.id == ship.player_start_room)
+            .unwrap();
+        assert_eq!(ship.player_start_position(), start.center());
         // Mirroring must preserve the room set and module wiring.
         assert_eq!(ship.rooms.len(), base.rooms.len());
         for room in &ship.rooms {
@@ -19,6 +25,27 @@ fn all_variants_load_valid_geometry() {
             }
         }
     }
+}
+
+#[test]
+fn authored_start_room_is_used_and_invalid_references_are_rejected() {
+    let source = macroquad_toolkit::include_json_str!("../../../assets/ships/starter_ship.json");
+    let mut value: serde_json::Value = serde_json::from_str(source).unwrap();
+    value["player_start_room"] = 0.into();
+    let ship = ShipInterior::from_json(&value.to_string()).ok().unwrap();
+    assert_eq!(
+        ship.player_start_position(),
+        ship.rooms
+            .iter()
+            .find(|room| room.id == 0)
+            .unwrap()
+            .center()
+    );
+    value["player_start_room"] = 9999.into();
+    assert!(ShipInterior::from_json(&value.to_string())
+        .err()
+        .unwrap()
+        .contains("player_start_room 9999"));
 }
 
 #[test]

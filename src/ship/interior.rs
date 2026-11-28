@@ -211,6 +211,7 @@ pub struct ShipInterior {
     pub rooms: Vec<Room>,
     pub width: f32,
     pub height: f32,
+    pub player_start_room: usize,
 }
 
 impl ShipInterior {
@@ -218,11 +219,27 @@ impl ShipInterior {
     pub fn from_json(json_str: &str) -> Result<Self, String> {
         let data: ShipData =
             macroquad_toolkit::data_loader::parse_json_labeled("ship layout", json_str)?;
-        Ok(Self::from_ship_data(data))
+        Self::from_ship_data(data)
     }
 
     /// Build the interior from parsed ship data.
-    fn from_ship_data(data: ShipData) -> Self {
+    fn from_ship_data(data: ShipData) -> Result<Self, String> {
+        let start = data
+            .rooms
+            .iter()
+            .find(|room| room.id == data.player_start_room)
+            .ok_or_else(|| {
+                format!(
+                    "ship layout: player_start_room {} does not exist",
+                    data.player_start_room
+                )
+            })?;
+        if RoomType::from_str(&start.room_type) == RoomType::Empty {
+            return Err(format!(
+                "ship layout: player_start_room {} is not walkable",
+                data.player_start_room
+            ));
+        }
         let rooms: Vec<Room> = data
             .rooms
             .iter()
@@ -244,11 +261,12 @@ impl ShipInterior {
             })
             .collect();
 
-        Self {
+        Ok(Self {
             rooms,
             width: data.width,
             height: data.height,
-        }
+            player_start_room: data.player_start_room,
+        })
     }
 
     /// Create the starter ship layout (variant 0).
@@ -262,41 +280,29 @@ impl ShipInterior {
     pub fn for_variant(variant: usize) -> Self {
         const SHIP_JSON: &str =
             macroquad_toolkit::include_json_str!("../../assets/ships/starter_ship.json");
-        match macroquad_toolkit::data_loader::parse_json_labeled::<ShipData>(
+        let mut data = macroquad_toolkit::data_loader::parse_json_labeled::<ShipData>(
             "assets/ships/starter_ship.json",
             SHIP_JSON,
-        ) {
-            Ok(mut data) => {
-                match variant % 3 {
-                    1 => mirror_horizontal(&mut data),
-                    2 => mirror_vertical(&mut data),
-                    _ => {}
-                }
-                Self::from_ship_data(data)
-            }
-            Err(e) => {
-                eprintln!("Warning: Failed to load starter ship: {e}. Using fallback.");
-                Self {
-                    rooms: Vec::new(),
-                    width: 1000.0,
-                    height: 600.0,
-                }
-            }
+        )
+        .unwrap_or_else(|error| panic!("starter ship load failed: {error}"));
+        match variant % 3 {
+            1 => mirror_horizontal(&mut data),
+            2 => mirror_vertical(&mut data),
+            _ => {}
         }
+        Self::from_ship_data(data)
+            .unwrap_or_else(|error| panic!("assets/ships/starter_ship.json: {error}"))
     }
 
     /// Number of distinct layout variants available.
     pub const VARIANT_COUNT: usize = 3;
 
     pub fn player_start_position(&self) -> Vec2 {
-        // Room 12 is the core (player start)
-        if let Some(room) = self.rooms.iter().find(|r| r.id == 12) {
-            room.center()
-        } else if let Some(first) = self.rooms.first() {
-            first.center()
-        } else {
-            vec2(200.0, 150.0)
-        }
+        self.rooms
+            .iter()
+            .find(|room| room.id == self.player_start_room)
+            .expect("validated player start room remains in the interior")
+            .center()
     }
 
     /// Find the room containing a position
