@@ -24,8 +24,8 @@ fn window_conf() -> Conf {
     capture::capture_window_conf(
         "SCRAPYARD",
         "Scrapyard Planet",
-        SCREEN_WIDTH as i32,
-        SCREEN_HEIGHT as i32,
+        1920,
+        1080,
     )
 }
 
