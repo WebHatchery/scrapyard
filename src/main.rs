@@ -3,6 +3,8 @@
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
 use macroquad_toolkit::debug::DebugOverlay;
+use macroquad_toolkit::menu::{self, MenuEvent, PauseAction};
+use macroquad_toolkit::settings::SettingsFeatures;
 
 mod data;
 mod economy;
@@ -16,21 +18,39 @@ use ship::layout::Layout;
 use state::GameState;
 // use ui::assets::AssetManager;
 use simulation::constants::*;
-use simulation::events::{EventBus, GameEvent};
+use simulation::events::{EventBus, GameEvent, UIEvent};
 use ui::renderer::Renderer;
 use ui::sound_manager::{SoundEffect, SoundManager};
 
 fn window_conf() -> Conf {
-    capture::capture_window_conf(
-        "SCRAPYARD",
-        "Scrapyard Planet",
-        1920,
-        1080,
-    )
+    capture::capture_window_conf("SCRAPYARD", "Scrapyard Planet", 1920, 1080)
 }
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    menu::install(
+        "scrapyard",
+        SettingsFeatures {
+            audio: true,
+            fullscreen: true,
+            effects: true,
+            show_fps: true,
+            ..Default::default()
+        },
+    );
+    if capture::capture_requested("SCRAPYARD") {
+        set_fullscreen(false);
+    }
+    menu::set_pause_actions(&[
+        PauseAction {
+            id: "save",
+            label: "Save Game",
+        },
+        PauseAction {
+            id: "load",
+            label: "Load Game",
+        },
+    ]);
     let mut game_state = GameState::new();
     game_state.assets.load_assets().await;
 
@@ -54,86 +74,110 @@ async fn main() {
         if let Some(scene) = next_capture_scene.borrow_mut().take() {
             game_state.begin_capture_scene(&scene);
         }
-        // 1. Gather input and push UI events
-        input_manager.update(&mut game_state, &mut event_bus);
+        menu::set_in_game(game_state.phase != state::GamePhase::Menu);
+        if menu::begin_frame() {
+            // 1. Gather input and push UI events
+            input_manager.update(&mut game_state, &mut event_bus);
 
-        // 2. Process UI events
-        state::process_ui_events(&mut game_state, &mut event_bus);
+            // 2. Process UI events
+            state::process_ui_events(&mut game_state, &mut event_bus);
 
-        // 3. Update game simulation
-        if !game_state.paused {
+            // 3. Update game simulation
             game_state.update(dt, &mut event_bus);
-        }
 
-        // 4. Update renderer (shake decay)
-        renderer.update(dt);
-        debug_overlay.record_frame(dt);
-        debug_overlay.visible = game_state.settings.show_fps;
+            // 4. Update renderer (shake decay)
+            renderer.update(dt);
+            debug_overlay.record_frame(dt);
+            debug_overlay.visible = game_state.settings.show_fps;
 
-        // 5. Process game events for visual and audio feedback
-        // Update sound enabled state based on master volume
-        sound_manager.set_enabled(game_state.settings.master_volume > 0.0);
+            // 5. Process game events for visual and audio feedback
+            // Update sound enabled state based on master volume
+            sound_manager.set_enabled(game_state.settings.master_volume > 0.0);
 
-        for event in event_bus.drain_game() {
-            game_state.record_event(&event);
-            match event {
-                GameEvent::EnemyKilled { x, y, .. } => {
-                    renderer.add_trauma(ENEMY_KILL_TRAUMA);
-                    sound_manager.play_sfx(SoundEffect::EnemyKilled, &game_state.settings);
-                    game_state.spawn_burst(vec2(x, y), color_u8!(255, 140, 40, 255), 8, 140.0, 0.5);
+            for event in event_bus.drain_game() {
+                game_state.record_event(&event);
+                match event {
+                    GameEvent::EnemyKilled { x, y, .. } => {
+                        renderer.add_trauma(ENEMY_KILL_TRAUMA);
+                        sound_manager.play_sfx(SoundEffect::EnemyKilled, &game_state.settings);
+                        game_state.spawn_burst(
+                            vec2(x, y),
+                            color_u8!(255, 140, 40, 255),
+                            8,
+                            140.0,
+                            0.5,
+                        );
+                    }
+                    GameEvent::ModuleDamaged { x, y, damage } => {
+                        renderer.add_trauma((damage * MODULE_DAMAGE_TRAUMA).min(0.3));
+                        sound_manager.play_sfx(SoundEffect::ModuleDamaged, &game_state.settings);
+                        let pos = Layout::grid_to_screen_center(x, y);
+                        game_state.spawn_burst(pos, color_u8!(255, 220, 80, 255), 6, 110.0, 0.4);
+                    }
+                    GameEvent::ModuleDestroyed { x, y } => {
+                        renderer.add_trauma(MODULE_DESTROY_TRAUMA);
+                        sound_manager.play_sfx(SoundEffect::ModuleDestroyed, &game_state.settings);
+                        let pos = Layout::grid_to_screen_center(x, y);
+                        game_state.spawn_burst(pos, color_u8!(255, 80, 40, 255), 14, 180.0, 0.7);
+                    }
+                    GameEvent::ModuleRepaired { .. } => {
+                        sound_manager.play_sfx(SoundEffect::Repair, &game_state.settings);
+                    }
+                    GameEvent::CoreDestroyed => {
+                        renderer.add_trauma(CORE_DESTROY_TRAUMA);
+                        sound_manager.play_sfx(SoundEffect::GameOver, &game_state.settings);
+                    }
+                    GameEvent::EngineActivated => {
+                        renderer.add_trauma(ENGINE_ACTIVATE_TRAUMA);
+                        sound_manager.play_sfx(SoundEffect::EngineCharge, &game_state.settings);
+                    }
+                    GameEvent::ThreatEscalated { .. } => {
+                        renderer.add_trauma(THREAT_ESCALATE_TRAUMA);
+                        sound_manager.play_sfx(SoundEffect::EngineCharge, &game_state.settings);
+                    }
+                    GameEvent::EmpPulse => {
+                        renderer.add_trauma(EMP_PULSE_TRAUMA);
+                        sound_manager.play_sfx(SoundEffect::ModuleDestroyed, &game_state.settings);
+                        let center = vec2(SCREEN_WIDTH / 2.0, SCREEN_HEIGHT / 2.0);
+                        game_state.spawn_burst(
+                            center,
+                            color_u8!(120, 200, 255, 255),
+                            20,
+                            260.0,
+                            0.6,
+                        );
+                    }
+                    GameEvent::EscapeSuccess => {
+                        sound_manager.play_sfx(SoundEffect::Victory, &game_state.settings);
+                    }
+                    _ => {}
                 }
-                GameEvent::ModuleDamaged { x, y, damage } => {
-                    renderer.add_trauma((damage * MODULE_DAMAGE_TRAUMA).min(0.3));
-                    sound_manager.play_sfx(SoundEffect::ModuleDamaged, &game_state.settings);
-                    let pos = Layout::grid_to_screen_center(x, y);
-                    game_state.spawn_burst(pos, color_u8!(255, 220, 80, 255), 6, 110.0, 0.4);
-                }
-                GameEvent::ModuleDestroyed { x, y } => {
-                    renderer.add_trauma(MODULE_DESTROY_TRAUMA);
-                    sound_manager.play_sfx(SoundEffect::ModuleDestroyed, &game_state.settings);
-                    let pos = Layout::grid_to_screen_center(x, y);
-                    game_state.spawn_burst(pos, color_u8!(255, 80, 40, 255), 14, 180.0, 0.7);
-                }
-                GameEvent::ModuleRepaired { .. } => {
-                    sound_manager.play_sfx(SoundEffect::Repair, &game_state.settings);
-                }
-                GameEvent::CoreDestroyed => {
-                    renderer.add_trauma(CORE_DESTROY_TRAUMA);
-                    sound_manager.play_sfx(SoundEffect::GameOver, &game_state.settings);
-                }
-                GameEvent::EngineActivated => {
-                    renderer.add_trauma(ENGINE_ACTIVATE_TRAUMA);
-                    sound_manager.play_sfx(SoundEffect::EngineCharge, &game_state.settings);
-                }
-                GameEvent::ThreatEscalated { .. } => {
-                    renderer.add_trauma(THREAT_ESCALATE_TRAUMA);
-                    sound_manager.play_sfx(SoundEffect::EngineCharge, &game_state.settings);
-                }
-                GameEvent::EmpPulse => {
-                    renderer.add_trauma(EMP_PULSE_TRAUMA);
-                    sound_manager.play_sfx(SoundEffect::ModuleDestroyed, &game_state.settings);
-                    let center = vec2(SCREEN_WIDTH / 2.0, SCREEN_HEIGHT / 2.0);
-                    game_state.spawn_burst(center, color_u8!(120, 200, 255, 255), 20, 260.0, 0.6);
-                }
-                GameEvent::EscapeSuccess => {
-                    sound_manager.play_sfx(SoundEffect::Victory, &game_state.settings);
-                }
-                _ => {}
             }
+
+            // Draw
+            clear_background(BLACK);
+            renderer.draw(&game_state);
+
+            // "Show FPS" setting toggles the toolkit's FPS/frame-time overlay.
+            debug_overlay.draw(&[]);
+            menu::end_frame();
         }
-
-        // Draw
-        clear_background(BLACK);
-        renderer.draw(&game_state);
-
-        // "Show FPS" setting toggles the toolkit's FPS/frame-time overlay.
-        debug_overlay.draw(&[]);
+        while let Some(event) = menu::take_event() {
+            match event {
+                MenuEvent::SettingsApplied(settings) => game_state.settings = settings,
+                MenuEvent::ExitToMenu => event_bus.push_ui(UIEvent::ReturnToMenu),
+                MenuEvent::Action("save") => event_bus.push_ui(UIEvent::SaveGame(0)),
+                MenuEvent::Action("load") => event_bus.push_ui(UIEvent::LoadGame(0)),
+                MenuEvent::Action(_) => {}
+            }
+            state::process_ui_events(&mut game_state, &mut event_bus);
+        }
 
         use crate::state::GamePhase;
         use macroquad_toolkit::analytics::RunState;
         match game_state.phase {
             GamePhase::Menu => RunState::Outside,
-            GamePhase::Playing if game_state.paused || game_state.settings_open => RunState::Paused,
+            GamePhase::Playing if menu::is_open() => RunState::Paused,
             GamePhase::Playing => RunState::Playing { mode: "escape" },
             GamePhase::InterRound => RunState::Paused,
             GamePhase::GameOver => RunState::Finished {

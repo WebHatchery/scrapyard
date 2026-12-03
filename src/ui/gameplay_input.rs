@@ -1,12 +1,9 @@
-use crate::data::settings;
 use crate::ship::interior::Room;
 use crate::simulation::constants::*;
 use crate::simulation::events::{EventBus, UIEvent};
 use crate::state::{GameState, ViewMode};
 use crate::ui::input_manager::{InputManager, InputState};
-use crate::ui::pause_menu::PauseMenuOption;
 use macroquad::prelude::*;
-use macroquad_toolkit::input::{menu_nav_horizontal, menu_nav_vertical};
 
 impl InputManager {
     pub fn handle_gameplay_input(
@@ -15,12 +12,6 @@ impl InputManager {
         state: &mut GameState,
         events: &mut EventBus,
     ) {
-        // If paused, handle pause menu input instead
-        if state.paused {
-            self.handle_pause_menu_input(input, state, events);
-            return;
-        }
-
         // Tab toggles view mode
         if input.tab_pressed {
             state.view_mode = match state.view_mode {
@@ -29,13 +20,7 @@ impl InputManager {
             };
         }
 
-        // Escape opens pause menu
-        if input.base.escape_pressed {
-            events.push_ui(UIEvent::Pause);
-            return;
-        }
-
-        // P also pauses
+        // P opens the shared pause menu (Escape opens it via the toolkit).
         if input.pause_pressed {
             events.push_ui(UIEvent::Pause);
             return;
@@ -46,131 +31,6 @@ impl InputManager {
         // View-specific input
         if state.view_mode == ViewMode::Interior {
             self.handle_interior_input(input, state, events);
-        }
-    }
-
-    fn handle_pause_menu_input(
-        &mut self,
-        input: &InputState,
-        state: &mut GameState,
-        events: &mut EventBus,
-    ) {
-        let menu_options = PauseMenuOption::all();
-
-        // ESC closes pause menu
-        if input.base.escape_pressed {
-            events.push_ui(UIEvent::Resume);
-            return;
-        }
-
-        // Calculate button bounds (must match pause_menu.rs layout)
-        let box_w = 300.0;
-        let box_h = 320.0;
-        let box_x = (screen_width() - box_w) / 2.0;
-        let box_y = (screen_height() - box_h) / 2.0;
-        let btn_w = 200.0;
-        let btn_h = 40.0;
-        let btn_x = box_x + (box_w - btn_w) / 2.0;
-        let start_y = box_y + 70.0;
-        let spacing = 50.0;
-
-        // If settings panel is open, handle settings input instead
-        if state.settings_open {
-            self.handle_settings_input(input, state, events);
-            return;
-        }
-
-        // Mouse hover updates selection
-        for (i, selected) in menu_options.iter().enumerate() {
-            let y = start_y + i as f32 * spacing;
-            if input.base.hovered_rect(Rect::new(btn_x, y, btn_w, btn_h)) {
-                state.pause_menu_cursor.set_index(i);
-
-                // Mouse click selects
-                if input.base.left_click {
-                    match selected {
-                        PauseMenuOption::Resume => events.push_ui(UIEvent::Resume),
-                        PauseMenuOption::Settings => {
-                            state.settings_open = true;
-                            state.settings_cursor.set_index(0);
-                        }
-                        PauseMenuOption::SaveGame => events.push_ui(UIEvent::SaveGame(0)),
-                        PauseMenuOption::LoadGame => events.push_ui(UIEvent::LoadGame(0)),
-                        PauseMenuOption::ReturnToMenu => events.push_ui(UIEvent::ReturnToMenu),
-                        PauseMenuOption::ExitGame => events.push_ui(UIEvent::ExitGame),
-                    }
-                    return;
-                }
-            }
-        }
-
-        // Arrow keys / WASD move the selection with wrap-around
-        state.pause_menu_cursor.navigate(menu_nav_vertical());
-
-        // Enter/Space selects
-        if input.base.enter_pressed || input.base.space_pressed {
-            let selected = menu_options[state.pause_menu_cursor.index()];
-            match selected {
-                PauseMenuOption::Resume => events.push_ui(UIEvent::Resume),
-                PauseMenuOption::Settings => {
-                    state.settings_open = true;
-                    state.settings_cursor.set_index(0);
-                }
-                PauseMenuOption::SaveGame => events.push_ui(UIEvent::SaveGame(0)),
-                PauseMenuOption::LoadGame => events.push_ui(UIEvent::LoadGame(0)),
-                PauseMenuOption::ReturnToMenu => events.push_ui(UIEvent::ReturnToMenu),
-                PauseMenuOption::ExitGame => events.push_ui(UIEvent::ExitGame),
-            }
-        }
-    }
-
-    pub(crate) fn handle_settings_input(
-        &mut self,
-        input: &InputState,
-        state: &mut GameState,
-        _events: &mut EventBus,
-    ) {
-        // Up/Down navigation with wrap-around
-        state.settings_cursor.navigate(menu_nav_vertical());
-
-        // Left/Right adjusts value
-        let delta = menu_nav_horizontal() as f32 * 0.1;
-
-        if delta != 0.0 {
-            match state.settings_cursor.index() {
-                0 => {
-                    state.settings.master_volume =
-                        (state.settings.master_volume + delta).clamp(0.0, 1.0)
-                }
-                1 => {
-                    state.settings.sfx_volume = (state.settings.sfx_volume + delta).clamp(0.0, 1.0)
-                }
-                2 => {
-                    state.settings.music_volume =
-                        (state.settings.music_volume + delta).clamp(0.0, 1.0)
-                }
-                _ => {}
-            }
-        }
-
-        // Enter toggles booleans or selects Back
-        if input.base.enter_pressed || input.base.space_pressed {
-            match state.settings_cursor.index() {
-                3 => state.settings.toggle_fullscreen(),
-                4 => state.settings.screen_shake = !state.settings.screen_shake,
-                5 => {
-                    // Back - save and close
-                    let _ = settings::save(&state.settings);
-                    state.settings_open = false;
-                }
-                _ => {}
-            }
-        }
-
-        // Escape also closes settings
-        if is_key_pressed(KeyCode::Escape) {
-            let _ = settings::save(&state.settings);
-            state.settings_open = false;
         }
     }
 

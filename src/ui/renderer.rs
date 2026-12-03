@@ -31,23 +31,8 @@ impl Renderer {
 
     pub fn draw(&self, state: &GameState) {
         match state.phase {
-            GamePhase::Menu => {
-                self.draw_menu(state);
-                if state.settings_open {
-                    self.draw_settings_panel(state);
-                }
-            }
-            GamePhase::Playing => {
-                self.draw_gameplay(state);
-                // Draw pause menu overlay if paused
-                if state.paused {
-                    if state.settings_open {
-                        self.draw_settings_panel(state);
-                    } else {
-                        self.draw_pause_menu(state, state.pause_menu_cursor.index());
-                    }
-                }
-            }
+            GamePhase::Menu => self.draw_menu(state),
+            GamePhase::Playing => self.draw_gameplay(state),
             GamePhase::GameOver => self.draw_game_over(state),
             GamePhase::Victory => self.draw_victory(state),
             GamePhase::InterRound => self.draw_upgrade_screen(state),

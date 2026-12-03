@@ -1,12 +1,10 @@
 use macroquad::prelude::*;
 use macroquad_toolkit::fx::{BurstConfig, ParticleSystem};
-use macroquad_toolkit::input::MenuCursor;
 use macroquad_toolkit::rng;
 use serde::{Deserialize, Serialize};
 
 use super::tutorial::{TutorialConfig, TutorialState};
 use crate::data::contracts::ContractModifier;
-use crate::data::settings::{self, Settings};
 use crate::economy::resources::Resources;
 use crate::economy::upgrades::{GameUpgrades, UpgradeTemplate};
 use crate::enemy::entities::{Enemy, Projectile, ScrapPile};
@@ -19,7 +17,7 @@ use crate::simulation::events::GameEvent;
 use crate::simulation::gameplay::ModuleRegistry;
 use crate::state::profile::PlayerProfile;
 use crate::ui::assets::AssetManager;
-use crate::ui::pause_menu::{PauseMenuOption, SETTINGS_OPTION_COUNT};
+use macroquad_toolkit::settings::GameSettings;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
 pub enum GamePhase {
@@ -74,7 +72,6 @@ pub struct GameState {
     pub tutorial_config: TutorialConfig,
     pub tutorial_state: TutorialState,
     pub tutorial_timer: f32,
-    pub paused: bool,
     pub engine_state: EngineState,
     pub escape_timer: f32,
     pub scrap_piles: Vec<ScrapPile>,
@@ -90,10 +87,7 @@ pub struct GameState {
     pub time_survived: f32,
     pub wave_state: WaveState,
     pub repair_timer: f32,
-    pub pause_menu_cursor: MenuCursor,
-    pub settings_open: bool,
-    pub settings_cursor: MenuCursor,
-    pub settings: Settings,
+    pub settings: GameSettings,
     pub engine_stress: f32,
     pub nanite_alert: f32,
     pub life_support_timer: f32,
@@ -147,7 +141,6 @@ impl GameState {
             tutorial_config: TutorialConfig::load(),
             tutorial_state: TutorialState::new(),
             tutorial_timer: 0.0,
-            paused: false,
             engine_state: EngineState::Idle,
             escape_timer: 60.0,
             enemies: Vec::new(),
@@ -170,10 +163,7 @@ impl GameState {
             time_survived: 0.0,
             wave_state: WaveState::new(),
             repair_timer: 0.0,
-            pause_menu_cursor: MenuCursor::new(PauseMenuOption::all().len()),
-            settings_open: false,
-            settings_cursor: MenuCursor::new(SETTINGS_OPTION_COUNT),
-            settings: settings::load(),
+            settings: macroquad_toolkit::menu::settings(),
             engine_stress: 0.0,
             nanite_alert: NANITE_ALERT_BASE, // Initial alert level
             life_support_timer: 0.0,
@@ -209,7 +199,6 @@ impl GameState {
         self.particles.clear();
         self.frame_count = 0;
         self.time_survived = 0.0;
-        self.paused = false;
         self.engine_state = EngineState::Idle;
         self.escape_timer = 60.0;
         self.view_mode = ViewMode::Interior;
@@ -239,7 +228,6 @@ impl GameState {
         self.charge_surges_fired = 0;
         self.hull_breach_stage = 0;
         self.startup_grace = STARTUP_GRACE_SECONDS;
-        self.pause_menu_cursor.set_index(0);
         self.recent_events.clear();
         self.recent_events
             .push("New salvage run started".to_string());
@@ -267,7 +255,7 @@ impl GameState {
             }
             "pause" => {
                 self.start_new_game();
-                self.paused = true;
+                macroquad_toolkit::menu::open();
             }
             _ => {
                 // Default: jump straight into gameplay.

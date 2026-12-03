@@ -12,10 +12,8 @@ pub enum UIEvent {
     Upgrade(usize, usize),
     /// Toggle a module online/offline at the given grid coordinate
     Toggle(usize, usize),
-    /// Pause the game
+    /// Open the shared pause menu
     Pause,
-    /// Resume the game
-    Resume,
     /// Return to main menu
     ReturnToMenu,
     /// Start a new game

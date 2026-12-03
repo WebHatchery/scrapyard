@@ -14,21 +14,12 @@ pub fn process_ui_events(state: &mut GameState, events: &mut EventBus) {
     for event in events.drain_ui() {
         match event {
             UIEvent::StartGame => {
-                state.settings_open = false;
                 state.start_new_game();
             }
             UIEvent::ReturnToMenu => {
-                state.paused = false;
-                state.settings_open = false;
                 state.phase = GamePhase::Menu;
             }
-            UIEvent::Pause => {
-                state.paused = true;
-                state.pause_menu_cursor.set_index(0);
-            }
-            UIEvent::Resume => {
-                state.paused = false;
-            }
+            UIEvent::Pause => macroquad_toolkit::menu::open(),
             UIEvent::Repair(x, y) => {
                 state.attempt_repair(x, y, events);
             }
@@ -53,7 +44,6 @@ pub fn process_ui_events(state: &mut GameState, events: &mut EventBus) {
                 if let Err(e) = state.save_to_slot(slot) {
                     eprintln!("Failed to save: {}", e);
                 }
-                state.paused = false;
             }
             UIEvent::LoadGame(slot) => {
                 if let Ok(loaded) = GameState::load_from_slot(slot) {
@@ -62,18 +52,7 @@ pub fn process_ui_events(state: &mut GameState, events: &mut EventBus) {
                     eprintln!("Failed to load slot {}", slot);
                 }
             }
-            UIEvent::ExitGame => {
-                #[cfg(not(target_arch = "wasm32"))]
-                {
-                    std::process::exit(0);
-                }
-                #[cfg(target_arch = "wasm32")]
-                {
-                    state.paused = false;
-                    state.settings_open = false;
-                    state.phase = GamePhase::Menu;
-                }
-            }
+            UIEvent::ExitGame => macroquad_toolkit::menu::quit_game(),
         }
     }
 }

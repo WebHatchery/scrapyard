@@ -72,12 +72,16 @@ impl SoundManager {
     }
 
     /// Play a sound using settings-based volume
-    pub fn play_sfx(&self, effect: SoundEffect, settings: &crate::data::settings::Settings) {
+    pub fn play_sfx(
+        &self,
+        effect: SoundEffect,
+        settings: &macroquad_toolkit::settings::GameSettings,
+    ) {
         self.play(effect, settings.effective_sfx_volume());
     }
 
     /// Play background music (placeholder for future implementation)
-    pub fn play_music(&self, settings: &crate::data::settings::Settings) {
+    pub fn play_music(&self, settings: &macroquad_toolkit::settings::GameSettings) {
         let _vol = settings.effective_music_volume();
         // TODO: Implement background music
     }

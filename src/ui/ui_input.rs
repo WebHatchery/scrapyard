@@ -6,17 +6,7 @@ use macroquad::prelude::*;
 use macroquad_toolkit::input::rect_contains;
 
 impl InputManager {
-    pub fn handle_menu_input(
-        &mut self,
-        input: &InputState,
-        state: &mut GameState,
-        events: &mut EventBus,
-    ) {
-        if state.settings_open {
-            self.handle_settings_input(input, state, events);
-            return;
-        }
-
+    pub fn handle_menu_input(&mut self, input: &InputState, events: &mut EventBus) {
         if input.base.enter_pressed || input.base.space_pressed {
             events.push_ui(UIEvent::StartGame);
             return;
@@ -33,8 +23,7 @@ impl InputManager {
             }
 
             if contains_mouse(renderer.get_settings_button_bounds(), input.base.mouse_pos) {
-                state.settings_open = true;
-                state.settings_cursor.set_index(0);
+                macroquad_toolkit::menu::open_settings();
                 return;
             }
 

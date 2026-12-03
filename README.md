@@ -23,8 +23,7 @@ Restore the ship's power core, activate the engines, survive the final pressure,
 - Tab: toggle interior and exterior views.
 - E: interact or repair modules.
 - Hold E: gather scrap from piles.
-- P: pause game.
-- Esc: return to menu.
+- P or Esc: open the menu (Resume, Settings, Save Game, Load Game, Exit to Menu, Exit Game).
 
 ## Current Scope
 

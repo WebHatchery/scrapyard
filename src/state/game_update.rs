@@ -11,7 +11,7 @@ use macroquad_toolkit::rng;
 
 impl GameState {
     pub fn update(&mut self, dt: f32, events: &mut EventBus) {
-        if self.phase == GamePhase::Playing && !self.paused {
+        if self.phase == GamePhase::Playing {
             if self.view_mode == ViewMode::Interior {
                 self.player.update(dt, &self.interior);
                 self.player.update_nearby_module(&self.interior);
