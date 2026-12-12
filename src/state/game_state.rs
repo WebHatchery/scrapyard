@@ -249,9 +249,15 @@ impl GameState {
 
     /// Seed a specific scene for the screenshot harness.
     pub fn begin_capture_scene(&mut self, scene: &str) {
+        // Every capture starts from a fresh menu state, independent of the last scene.
+        macroquad_toolkit::menu::close();
         match scene {
             "menu" => {
                 self.phase = GamePhase::Menu;
+            }
+            "settings" => {
+                self.phase = GamePhase::Menu;
+                macroquad_toolkit::menu::open_settings();
             }
             "pause" => {
                 self.start_new_game();
