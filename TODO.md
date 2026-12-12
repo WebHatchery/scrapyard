@@ -53,3 +53,45 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   Correct any mismatch while preserving saved choices and smaller viewports.
   Repeat the hidden capture for `menu` at 1920x1080, confirm the PNG
   dimensions and check Settings, gameplay layout and pointer alignment.
+
+## UI Simplification
+
+Use Carriage Run’s Routes screen as a composition reference. Give the current
+choice room, show one selection in depth and leave the artwork exposed.
+On dense views aim to cut roughly half the default facts and seven in ten
+ornaments. Make lighter cuts on sparse views. Preserve the art, palette,
+type, atmosphere, focus cues, danger signals and control sizes.
+
+These are design findings from source and selected snapshots in
+`docs/verification/`. Treat fit and input risks as checks pending live
+reproduction. For each task compare before and after at desktop and minimum
+size, including the embedded browser canvas. Try long translated labels and
+enlarged text. Verify selection, disclosure, dismissal and recovery by touch
+without hover. Reflow before shrinking anything. Leave options alone.
+
+### P1
+
+- [ ] **Ship and attack** (`src/ui/ship_hud.rs`, `src/ui/world_renderer.rs`).
+  Status bar, powered strip and Systems list compete with rooms. Remove individual
+  chip frames and POWERED NONE. Put stable systems behind inspection. Keep hull,
+  power, signal, threat direction and engine readiness visible. Check calm expiry
+  and attack at compact size.
+
+- [ ] **Routing and actions** (`src/ui/ship_hud.rs`, `src/ui/panels.rs`).
+  Replace the Systems panel during routing. Drop the repeated signal label and
+  keycap surrounds. Keep room draw, available power, scrap cost and applicable
+  touch actions beside selection. Check overload and simultaneous movement.
+
+### P2
+
+- [ ] **Upgrades and escape** (`src/ui/ui_renderer.rs`).
+  Defer lifetime records and remove repeated summary plates. Pair available
+  credits and selected upgrade cost or escape payout and loss reason with the next
+  action. Verify no funds, victory and game over.
+
+### P3
+
+- [ ] **Title and pause** (`src/ui/ui_renderer.rs`, `src/ui/renderer.rs`).
+  Keep the ship art and start or resume. Move best times and left-behind totals to
+  a record disclosure. Remove secondary menu backing. Recheck the existing pause
+  collision risk at minimum size.
