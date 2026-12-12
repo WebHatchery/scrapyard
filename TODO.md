@@ -45,3 +45,11 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 - [ ] **P2 — Verify escape and recovery locally.** Exercise power toggles, shortages, low-hull
   escape, salvage, failure/retry, and save/reload through agent input; consolidate only verified
   disposable/duplicate task captures into the documented verification location.
+
+## Desktop resolution
+
+- [ ] **P2 - Verify and fix the actual 1920x1080 client area.** Check the default
+  window with a fresh profile and no size overrides. The reference is 1280x720. Check for a capture override before changing startup behavior.
+  Correct any mismatch while preserving saved choices and smaller viewports.
+  Repeat the hidden capture for `menu` at 1920x1080, confirm the PNG
+  dimensions and check Settings, gameplay layout and pointer alignment.
